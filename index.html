@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>streech 1.0</title>
+    <style>
+        body { background:#fff; display:flex; margin:0; height:100vh; font-family:sans-serif; user-select:none; }
+        #Palette { width:30vw; background:#e0e0e0; padding:15px; display:flex; flex-direction:column; gap:8px; }
+        .block { color:#fff; padding:10px; font-size:12px; font-weight:bold; border-radius:8px; border:none; text-align:left; }
+        .green { background:#4caf50; } .orange { background:#ffb300; }
+        #Stage { width:70vw; display:flex; flex-direction:column; }
+        #Bar { width:100%; height:50px; background:#00ff00; display:flex; align-items:center; padding:0 20px; box-sizing:border-box; color:#fff; font-weight:bold; }
+        #Wrapper { display:flex; flex-direction:column; align-items:center; padding:10px 0; }
+        canvas { background:#000; border-radius:24px; width:380px; height:170px; }
+        #Zone { flex:1; background:#ccc; padding:20px; display:flex; flex-direction:column; gap:6px; }
+    </style>
+</head>
+<body>
+    <div id="streechContainer"></div>
+    <div style="display:flex; width:100vw; height:100vh;">
+        <div id="Palette">
+            <b>streechパレット</b>
+            <button class="block green" onclick="add('SPEED_UP')">🚀 スピード1.7倍</button>
+            <button class="block green" onclick="add('JUMP')">🦘 ジャンプ1.5倍</button>
+            <button class="block orange" onclick="add('LOOP')">🔄 ずっと繰り返す</button>
+            <button class="block orange" onclick="add('HIT')">👾 敵の当たり判定</button>
+        </div>
+        <div id="Stage">
+            <div id="Bar">Created by jijuuhuju_pb</div>
+            <div id="Wrapper">
+                <div style="font-size:28px; cursor:pointer;"><span onclick="run()">🚩</span><span onclick="stop()">🛑</span></div>
+                <canvas id="streechCanvas" width="380" height="170"></canvas>
+            </div>
+            <div id="Zone">(ブロックを並べてね)</div>
+        </div>
+    </div>
+    <script>
+        const canvas=document.getElementById("streechCanvas"),ctx=canvas.getContext("2d"),zone=document.getElementById("Zone");
+        let blocks=[],running=false,p={x:50,y:120,size:28,vx:2,vy:0,speed:3,jump:8},e={x:280,y:130,size:20,vx:-1.5,alive:true},hit=false;
+        function add(cmd){
+            if(blocks.length===0)zone.innerHTML=""; blocks.push(cmd);
+            const b=document.createElement("div");b.className="block "+(cmd==="SPEED_UP"||cmd==="JUMP"?"green":"orange");
+            if(cmd==="SPEED_UP")b.textContent="🚀 スピード1.7倍";if(cmd==="JUMP")b.textContent="🦘 ジャンプ1.5倍";if(cmd==="LOOP")b.textContent="🔄 ずっと繰り返す";if(cmd==="HIT")b.textContent="👾 敵の当たり判定";
+            b.addEventListener("click",function(){blocks.splice(blocks.indexOf(cmd),1);rebuild()});zone.appendChild(b);
+        }
+        function rebuild(){zone.innerHTML="";if(blocks.length===0){zone.innerHTML="(ブロックを並べてね)";return}const t=[...blocks];blocks=[];t.forEach(add)}
+        function run(){
+            if(running)return;p.speed=3;p.jump=8;hit=false;e.alive=true;
+            blocks.forEach(b=>{if(b==="SPEED_UP")p.speed=5.5;if(b==="JUMP")p.jump=12;if(b==="HIT")hit=true});running=true;
+        }
+        function stop(){running=false;p.vy=0}
+        function loopG(){
+            if(running&&e.alive){e.x+=e.vx;if(e.x<150||e.x+e.size>canvas.width-20)e.vx*=-1}
+            if(running){
+                p.x+=p.vx*(p.speed/3);if(p.x<0||p.x+p.size>canvas.width)p.vx*=-1;p.vy+=0.4;p.y+=p.vy;
+                if(p.y+p.size>=150){p.y=150-p.size;if(blocks.includes("LOOP")){p.vy=-p.jump}else{p.vy=0;running=false}}
+                if(hit&&e.alive&&p.x<e.x+e.size&&p.x+p.size>e.x&&p.y<e.y+e.size&&p.y+p.size>e.y){if(p.y+p.size<=e.y+10&&p.vy>0){e.alive=false;p.vy=-7}else{stop();alert("👾 ぶつかった！")}}
+            }
+            ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#8bc34a";ctx.fillRect(0,150,canvas.width,20);
+            if(e.alive){ctx.fillStyle="#9c27b0";ctx.fillRect(e.x,e.y,e.size,e.size);ctx.fillStyle="#ff1744";ctx.fillRect(e.x+3,e.y+4,3,3);ctx.fillRect(e.x+12,e.y+4,3,3)}
+            ctx.fillStyle="#00bcd4";ctx.fillRect(p.x,p.y,p.size,p.size);ctx.fillStyle="#fff";ctx.fillRect(p.x+4,p.y+4,5,8);ctx.fillRect(p.x+16,p.y+4,5,8);ctx.fillStyle="#000";ctx.fillRect(p.x+5,p.y+7,3,3);ctx.fillRect(p.x+17,p.y+7,3,3);
+            requestAnimationFrame(loopG);
+        }
+        loopG();
+    </script>
+</body>
+</html>
